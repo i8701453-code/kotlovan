@@ -52,7 +52,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     public ClickGuiScreen() {
-        super(new LiteralText("Котлован v2"));
+    super(new LiteralText("Flogi"));
     }
 
     private void buildModules() {
