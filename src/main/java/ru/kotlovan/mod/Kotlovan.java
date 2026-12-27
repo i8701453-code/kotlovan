@@ -41,10 +41,9 @@ public class Kotlovan {
         EventBus.getInstance().post(new EventUpdate(0f));
     }
 
-    public void onRender3D(MatrixStack matrices, float tickDelta) {
+    public void onRender3D(MatrixStack matrices, float tickDelta, long limitTime, Matrix4f projectionMatrix) {
         if (!initialized) return;
-        Matrix4f proj = new Matrix4f(matrices.peek().getModel());
-        EventBus.getInstance().post(new EventRender3D(matrices, tickDelta, System.nanoTime(), proj));
+        EventBus.getInstance().post(new EventRender3D(matrices, tickDelta, limitTime, projectionMatrix));
     }
 
     public void onRender2D(float tickDelta, MatrixStack matrices) {
