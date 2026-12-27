@@ -40,17 +40,18 @@ public class Kotlovan {
         if (mc.player == null) return;
         EventBus.getInstance().post(new EventUpdate(0f));
     }
-    
 
     public void onRender3D(MatrixStack matrices, float tickDelta) {
         if (!initialized) return;
         Matrix4f proj = new Matrix4f(matrices.peek().getModel());
         EventBus.getInstance().post(new EventRender3D(matrices, tickDelta, System.nanoTime(), proj));
     }
+
     public void onRender2D(float tickDelta, MatrixStack matrices) {
-    if (!initialized) return;
+        if (!initialized) return;
 
-    TargetHUD.render(matrices, tickDelta);
+        TargetHUD.render(matrices, tickDelta);
 
-    EventBus.getInstance().post(new EventRender2D(tickDelta, MinecraftClient.getInstance().currentScreen));
+        EventBus.getInstance().post(new EventRender2D(tickDelta, MinecraftClient.getInstance().currentScreen));
+    }
 }
