@@ -32,7 +32,7 @@ public class KotlovanClient {
 
     // ------ Toggles ------
     private boolean nuker;
-    private boolean fly;
+    private boolean fly = false;
     private boolean speed;
     private boolean sprint;
     private boolean noFall;
@@ -103,7 +103,6 @@ public class KotlovanClient {
         if (this.step) player.stepHeight = 1.2f;
         else player.stepHeight = 0.6f;
         if (this.airJump) this.applyAirJump(player);
-        if (this.fly) this.applyFly(player);
         if (this.speed) this.applySpeed(player);
         if (this.glide) this.applyGlide(player);
         if (this.longJump) this.applyLongJump(player);
