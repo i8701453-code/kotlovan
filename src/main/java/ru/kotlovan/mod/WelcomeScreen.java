@@ -30,7 +30,7 @@ public class WelcomeScreen extends Screen {
 
         addButton(new ButtonWidget(cx, y + 24, bw, bh,
                 new LiteralText("Multiplayer"),
-                b -> this.client.openScreen(new MultiplayerScreen(this)));
+                b -> this.client.openScreen(new MultiplayerScreen(this))));
 
         addButton(new ButtonWidget(cx, y + 48, bw, bh,
                 new LiteralText("ClickGUI"),
