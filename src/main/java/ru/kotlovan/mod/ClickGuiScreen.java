@@ -12,7 +12,17 @@ import java.util.function.BooleanSupplier;
 public class ClickGuiScreen extends Screen {
 
     private static final String[] CATS = {"Movement", "Combat", "Player", "Render", "Misc"};
-    private static final int[] CAT_COLOR = {0xFF3B82F6, 0xFFEF4444, 0xFF10B981, 0xFFA855F7, 0xFFF59E0B};
+
+    // чёрно-фиолетовая палитра
+    private static final int BG_COLOR = 0xEE0B0B0F;
+    private static final int PANEL_COLOR = 0xEE1A1326;
+    private static final int PANEL_OFF = 0xDD15101E;
+    private static final int PANEL_ON = 0xFF3B1A66;
+    private static final int ACCENT = 0xFFA855F7;
+    private static final int ACCENT_SOFT = 0x66A855F7;
+    private static final int TEXT_ON = 0xFFFFFFFF;
+    private static final int TEXT_OFF = 0xFF8A8F9C;
+    private static final int BORDER = 0xFF6D28D9;
 
     private final KotlovanClient k = KotlovanMod.client();
 
@@ -20,12 +30,6 @@ public class ClickGuiScreen extends Screen {
     private static final int ROW_H = 15;
     private static final int GAP = 6;
     private static final int HEADER_H = 22;
-    private static final int BG_COLOR = 0xCC101014;
-    private static final int PANEL_COLOR = 0xDD1A1B22;
-    private static final int PANEL_OFF = 0xAA1A1B22;
-    private static final int PANEL_ON = 0xDD252732;
-    private static final int TEXT_ON = 0xFFFFFFFF;
-    private static final int TEXT_OFF = 0xFF8A8F9C;
 
     private static final long ANIM_MS = 180;
     private long openTime;
@@ -133,7 +137,8 @@ public class ClickGuiScreen extends Screen {
         float scale = 0.85f + 0.15f * eased;
         float alpha = eased;
 
-        fill(matrices, 0, 0, this.width, this.height, ((int) (0xCC * alpha)) << 24);
+        // чёрный фон
+        fill(matrices, 0, 0, this.width, this.height, BG_COLOR);
 
         matrices.push();
         matrices.translate(this.width / 2f, this.height / 2f, 0);
@@ -146,18 +151,38 @@ public class ClickGuiScreen extends Screen {
             int x = startX + c * (COL_W + GAP);
             int y = startY;
 
+            // заголовок категории
             fill(matrices, x, y, x + COL_W, y + HEADER_H, PANEL_COLOR);
-            fill(matrices, x, y + HEADER_H - 2, x + COL_W, y + HEADER_H, CAT_COLOR[c]);
+            fill(matrices, x, y + HEADER_H - 2, x + COL_W, y + HEADER_H, ACCENT);
             textRenderer.drawWithShadow(matrices, CATS[c], x + 8, y + 7, TEXT_ON);
             y += HEADER_H + 2;
 
             for (Module m : modules) {
                 if (m.cat != c) continue;
                 if (!query.isEmpty() && !m.name.toLowerCase().contains(query)) continue;
+
                 boolean on = m.isOn.getAsBoolean();
+                boolean hover = mouseX >= x && mouseX <= x + COL_W && mouseY >= y && mouseY <= y + ROW_H;
+
+                // фон строки: включён — фиолетовый, выключен — тёмный
                 fill(matrices, x, y, x + COL_W, y + ROW_H, on ? PANEL_ON : PANEL_OFF);
-                if (on) fill(matrices, x, y, x + 3, y + ROW_H, CAT_COLOR[c]);
+
+                // если наведено — тонкая фиолетовая рамка
+                if (hover) {
+                    fill(matrices, x, y, x + COL_W, y + 1, ACCENT);
+                    fill(matrices, x, y + ROW_H - 1, x + COL_W, y + ROW_H, ACCENT);
+                    fill(matrices, x, y, x + 1, y + ROW_H, ACCENT);
+                    fill(matrices, x + COL_W - 1, y, x + COL_W, y + ROW_H, ACCENT);
+                }
+
+                // левая полоска у включённого
+                if (on) {
+                    fill(matrices, x, y, x + 3, y + ROW_H, ACCENT);
+                }
+
+                // текст
                 textRenderer.drawWithShadow(matrices, m.name, x + 8, y + 4, on ? TEXT_ON : TEXT_OFF);
+
                 y += ROW_H + 1;
             }
         }
@@ -222,7 +247,7 @@ public class ClickGuiScreen extends Screen {
         int sx = nameField.x;
         int sy = nameField.y - 4;
         fill(matrices, sx - 6, sy - 4, sx + 186, sy + 160, PANEL_COLOR);
-        textRenderer.drawWithShadow(matrices, "Settings", sx, sy + 2, TEXT_ON);
+        textRenderer.drawWithShadow(matrices, "Settings", sx, sy + 2, ACCENT);
         textRenderer.drawWithShadow(matrices, "Name", sx, nameField.y - 8, TEXT_OFF);
         textRenderer.drawWithShadow(matrices, "Nuker radius", sx, fieldRadius.y - 8, TEXT_OFF);
         textRenderer.drawWithShadow(matrices, "Speed mul", sx, fieldSpeed.y - 8, TEXT_OFF);
