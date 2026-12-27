@@ -1,7 +1,7 @@
 package ru.kotlovan.mod;
 
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ServerSelectionScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.util.math.MatrixStack;
@@ -30,7 +30,7 @@ public class WelcomeScreen extends Screen {
 
         addButton(new ButtonWidget(cx, y + 24, bw, bh,
                 new LiteralText("Multiplayer"),
-                b -> this.client.openScreen(new ServerSelectionScreen(this))));
+                b -> this.client.openScreen(new MultiplayerScreen(this)));
 
         addButton(new ButtonWidget(cx, y + 48, bw, bh,
                 new LiteralText("ClickGUI"),
