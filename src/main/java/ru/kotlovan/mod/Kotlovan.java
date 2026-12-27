@@ -1,6 +1,7 @@
 package ru.kotlovan.mod;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import ru.kotlovan.mod.event.EventBus;
 import ru.kotlovan.mod.event.EventRender2D;
@@ -30,24 +31,30 @@ public class Kotlovan {
             EventBus.getInstance().register(module);
         }
 
-        // Тик-ивенты
-        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+        // Тик-иветы
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            onTick(client);
+        });
 
         initialized = true;
     }
 
     private void onTick(MinecraftClient mc) {
         if (mc.player == null) return;
-        EventBus.getInstance().post(new EventUpdate(mc.getTickDelta()));
+        EventBus.getInstance().post(new EventUpdate());
     }
 
-    public void onRender3D(net.minecraft.client.util.math.MatrixStack matrices, float tickDelta, long nanoTime, net.minecraft.util.math.Matrix4f projectionMatrix) {
+    public void onRender3D(net.minecraft.client.util.math.MatrixStack matrices, float tickDelta) {
         if (!initialized) return;
-        EventBus.getInstance().post(new EventRender3D(matrices, tickDelta, nanoTime, projectionMatrix));
+        EventBus.getInstance().post(new EventRender3D(matrices, tickDelta));
     }
 
-    public void onRender2D(float tickDelta, net.minecraft.client.gui.screen.Screen screen) {
+    public void onRender2D(float tickDelta, MatrixStack matrices) {
         if (!initialized) return;
-        EventBus.getInstance().post(new EventRender2D(tickDelta, screen));
+
+        // TargetHUD рисуем здесь, где есть и matrices, и tickDelta
+        TargetHUD.render(matrices, tickDelta);
+
+        EventBus.getInstance().post(new EventRender2D(tickDelta, matrices));
     }
 }
