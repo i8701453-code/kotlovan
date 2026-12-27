@@ -2,6 +2,7 @@ package ru.kotlovan.mod;
 
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.LiteralText;
 
@@ -26,6 +27,13 @@ public class ClickGuiScreen extends Screen {
     private static final int PANEL_ON = 0xDD252732;
     private static final int TEXT_ON = 0xFFFFFFFF;
     private static final int TEXT_OFF = 0xFF8A8F9C;
+    private static final int STRETCH_COLOR = 0xDD1E293B;
+
+    // анимация
+    private static final long ANIM_MS = 180;
+    private long openTime;
+    private long closeTime = -1;
+    private boolean closing = false;
 
     private int panelX, panelY;
     private int selectedCat = 0;
@@ -52,7 +60,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     public ClickGuiScreen() {
-    super(new LiteralText("Flogi"));
+        super(new LiteralText("Flogi"));
     }
 
     private void buildModules() {
@@ -95,6 +103,10 @@ public class ClickGuiScreen extends Screen {
         buildModules();
         panelX = 20;
         panelY = 40;
+        openTime = System.currentTimeMillis();
+        closing = false;
+        closeTime = -1;
+
         nameField = null; fieldRadius = null; fieldSpeed = null;
         fieldRange = null; fieldTimer = null; fieldVelocity = null;
 
@@ -110,11 +122,30 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        fill(matrices, 0, 0, this.width, this.height, BG_COLOR);
+        long now = System.currentTimeMillis();
+        float progress;
+        if (closing) {
+            progress = 1f - Math.min(1f, (now - closeTime) / (float) ANIM_MS);
+            if (now - closeTime >= ANIM_MS) {
+                this.client.openScreen(null);
+                return;
+            }
+        } else {
+            progress = Math.min(1f, (now - openTime) / (float) ANIM_MS);
+        }
+        float eased = 1f - (float) Math.pow(1f - progress, 3);
+        float scale = 0.85f + 0.15f * eased;
+        float alpha = eased;
+
+        fill(matrices, 0, 0, this.width, this.height, ((int) (0xCC * alpha)) << 24);
+
+        matrices.push();
+        matrices.translate(this.width / 2f, this.height / 2f, 0);
+        matrices.scale(scale, scale, 1f);
+        matrices.translate(-this.width / 2f, -this.height / 2f, 0);
 
         int startX = panelX;
         int startY = panelY;
-
         for (int c = 0; c < CATS.length; c++) {
             int x = startX + c * (COL_W + GAP);
             int y = startY;
@@ -136,9 +167,49 @@ public class ClickGuiScreen extends Screen {
         }
 
         renderSettings(matrices);
+        renderStretchButtons(matrices, mouseX, mouseY);
+
+        matrices.pop();
 
         super.render(matrices, mouseX, mouseY, delta);
         if (searchField != null) searchField.render(matrices, mouseX, mouseY, delta);
+    }
+
+    // ===== Stretch buttons =====
+    private static final int BW = 92, BH = 16;
+    private int getStretchX() { return this.width - BW - 10; }
+    private int getStretchY(int index) { return this.height - 10 - BH - index * 20; }
+
+    private void renderStretchButtons(MatrixStack matrices, int mouseX, int mouseY) {
+        String[] labels = {"Stretch 4:3", "Stretch 16:10", "Stretch 16:9"};
+        for (int i = 0; i < labels.length; i++) {
+            int x = getStretchX();
+            int y = getStretchY(i);
+            boolean hover = mouseX >= x && mouseX <= x + BW && mouseY >= y && mouseY <= y + BH;
+            fill(matrices, x, y, x + BW, y + BH, hover ? PANEL_ON : STRETCH_COLOR);
+            textRenderer.drawWithShadow(matrices, labels[i], x + 6, y + 4, TEXT_ON);
+        }
+    }
+
+    private boolean handleStretchClick(double mouseX, double mouseY) {
+        int x = getStretchX();
+        for (int i = 0; i < 3; i++) {
+            int y = getStretchY(i);
+            if (mouseX >= x && mouseX <= x + BW && mouseY >= y && mouseY <= y + BH) {
+                if (i == 0) setStretch(1024, 768);
+                if (i == 1) setStretch(1280, 800);
+                if (i == 2) setStretch(1280, 720);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void setStretch(int w, int h) {
+        try {
+            Window win = this.client.getWindow();
+            win.setSize(w, h);
+        } catch (Exception ignored) {}
     }
 
     private void addSettingsPanel(int sx, int sy) {
@@ -205,6 +276,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (handleStretchClick(mouseX, mouseY)) return true;
             int startX = panelX;
             int startY = panelY;
             for (int c = 0; c < CATS.length; c++) {
@@ -230,7 +302,7 @@ public class ClickGuiScreen extends Screen {
             return searchField.keyPressed(keyCode, scanCode, modifiers);
         }
         if (keyCode == 256) {
-            this.client.openScreen(null);
+            startClosing();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -242,6 +314,23 @@ public class ClickGuiScreen extends Screen {
             return searchField.charTyped(chr, keyCode);
         }
         return super.charTyped(chr, keyCode);
+    }
+
+    public void startClosing() {
+        if (!closing) {
+            closing = true;
+            closeTime = System.currentTimeMillis();
+        }
+    }
+
+    @Override
+    public void onClose() {
+        startClosing();
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
     }
 
     @Override
