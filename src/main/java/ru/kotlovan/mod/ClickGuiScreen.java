@@ -11,7 +11,7 @@ import java.util.function.BooleanSupplier;
 
 public class ClickGuiScreen extends Screen {
 
-    private static final String[] CATS = {"Движение", "Комбат", "Игрок", "Рендер", "Система"};
+    private static final String[] CATS = {"Movement", "Combat", "Player", "Render", "Misc"};
     private static final int[] CAT_COLOR = {0xFF3B82F6, 0xFFEF4444, 0xFF10B981, 0xFFA855F7, 0xFFF59E0B};
 
     private final KotlovanClient k = KotlovanMod.client();
@@ -33,7 +33,6 @@ public class ClickGuiScreen extends Screen {
     private TextFieldWidget searchField;
     private String query = "";
 
-    // поля настроек (сохранены из старого меню)
     private TextFieldWidget nameField;
     private TextFieldWidget fieldRadius;
     private TextFieldWidget fieldSpeed;
@@ -58,7 +57,6 @@ public class ClickGuiScreen extends Screen {
 
     private void buildModules() {
         modules = new ArrayList<>();
-        // Движение (0)
         modules.add(new Module("Fly", 0, k::isFly, k::toggleFly));
         modules.add(new Module("Speed", 0, k::isSpeed, k::toggleSpeed));
         modules.add(new Module("Sprint", 0, k::isSprint, k::toggleSprint));
@@ -73,23 +71,23 @@ public class ClickGuiScreen extends Screen {
         modules.add(new Module("NoWeb", 0, k::isNoWeb, k::toggleNoWeb));
         modules.add(new Module("Velocity", 0, k::isVelocity, k::toggleVelocity));
         modules.add(new Module("Freecam", 0, k::isFreecam, k::toggleFreecam));
-        // Комбат (1)
+
         modules.add(new Module("KillAura", 1, k::isKillAura, k::toggleKillAura));
         modules.add(new Module("Criticals", 1, k::isCriticals, k::toggleCriticals));
         modules.add(new Module("AutoSword", 1, k::isAutoSword, k::toggleAutoSword));
         modules.add(new Module("InstantAttack", 1, k::isInstantAttack, k::toggleInstantAttack));
         modules.add(new Module("AutoTool", 1, k::isAutoTool, k::toggleAutoTool));
-        // Игрок (2)
+
         modules.add(new Module("NoFall", 2, k::isNoFall, k::toggleNoFall));
         modules.add(new Module("Nuker", 2, k::isNuker, k::toggleNuker));
         modules.add(new Module("ChestStealer", 2, k::isChestStealer, k::toggleChestStealer));
-        // Рендер (3)
+
         modules.add(new Module("FullBright", 3, k::isFullBright, k::toggleFullBright));
         modules.add(new Module("ESP", 3, k::isEsp, k::toggleEsp));
         modules.add(new Module("Tracers", 3, k::isTracers, k::toggleTracers));
         modules.add(new Module("X-Ray", 3, k::isXray, k::toggleXray));
         modules.add(new Module("NoRender", 3, k::isNoRender, k::toggleNoRender));
-        // Система (4)
+
         modules.add(new Module("HideHud", 4, k::isHideHud, k::toggleHideHud));
     }
 
@@ -105,7 +103,7 @@ public class ClickGuiScreen extends Screen {
         if (sx + 180 < this.width) {
             addSettingsPanel(sx, panelY);
         }
-        searchField = new TextFieldWidget(textRenderer, panelX, this.height - 26, 140, 16, new LiteralText("Поиск..."));
+        searchField = new TextFieldWidget(textRenderer, panelX, this.height - 26, 140, 16, new LiteralText("Search..."));
         searchField.setMaxLength(32);
         searchField.setChangedListener(s -> query = s.toLowerCase());
         addChild(searchField);
@@ -122,13 +120,11 @@ public class ClickGuiScreen extends Screen {
             int x = startX + c * (COL_W + GAP);
             int y = startY;
 
-            // заголовок
             fill(matrices, x, y, x + COL_W, y + HEADER_H, PANEL_COLOR);
             fill(matrices, x, y + HEADER_H - 2, x + COL_W, y + HEADER_H, CAT_COLOR[c]);
             textRenderer.drawWithShadow(matrices, CATS[c], x + 8, y + 7, TEXT_ON);
             y += HEADER_H + 2;
 
-            // модули
             for (Module m : modules) {
                 if (m.cat != c) continue;
                 if (!query.isEmpty() && !m.name.toLowerCase().contains(query)) continue;
@@ -140,7 +136,6 @@ public class ClickGuiScreen extends Screen {
             }
         }
 
-        // панель настроек
         renderSettings(matrices);
 
         super.render(matrices, mouseX, mouseY, delta);
@@ -199,8 +194,8 @@ public class ClickGuiScreen extends Screen {
         int sx = nameField.x;
         int sy = nameField.y - 4;
         fill(matrices, sx - 6, sy - 4, sx + 186, sy + 160, PANEL_COLOR);
-        textRenderer.drawWithShadow(matrices, "Настройки", sx, sy + 2, TEXT_ON);
-        textRenderer.drawWithShadow(matrices, "Название", sx, nameField.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "Settings", sx, sy + 2, TEXT_ON);
+        textRenderer.drawWithShadow(matrices, "Name", sx, nameField.y - 8, TEXT_OFF);
         textRenderer.drawWithShadow(matrices, "Nuker radius", sx, fieldRadius.y - 8, TEXT_OFF);
         textRenderer.drawWithShadow(matrices, "Speed mul", sx, fieldSpeed.y - 8, TEXT_OFF);
         textRenderer.drawWithShadow(matrices, "KillAura range", sx, fieldRange.y - 8, TEXT_OFF);
@@ -235,7 +230,7 @@ public class ClickGuiScreen extends Screen {
         if (searchField != null && searchField.isFocused()) {
             return searchField.keyPressed(keyCode, scanCode, modifiers);
         }
-        if (keyCode == 256) { // Esc
+        if (keyCode == 256) {
             this.client.openScreen(null);
             return true;
         }
@@ -252,4 +247,4 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
-} 
+}
