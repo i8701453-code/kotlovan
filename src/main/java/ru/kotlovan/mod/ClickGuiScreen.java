@@ -57,7 +57,6 @@ public class ClickGuiScreen extends Screen {
 
     private void buildModules() {
         modules = new ArrayList<>();
-        modules.add(new Module("Fly", 0, k::isFly, k::toggleFly));
         modules.add(new Module("Speed", 0, k::isSpeed, k::toggleSpeed));
         modules.add(new Module("Sprint", 0, k::isSprint, k::toggleSprint));
         modules.add(new Module("Step", 0, k::isStep, k::toggleStep));
