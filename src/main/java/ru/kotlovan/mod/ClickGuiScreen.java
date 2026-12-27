@@ -208,7 +208,8 @@ public class ClickGuiScreen extends Screen {
     private void setStretch(int w, int h) {
         try {
             Window win = this.client.getWindow();
-            win.setWindowedSize(w, h);
+            win.setFramebufferWidth(w);
+            win.setFramebufferHeight(h);
         } catch (Exception ignored) {}
     }
 
