@@ -1,7 +1,6 @@
 package ru.kotlovan.mod;
 
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.LiteralText;
@@ -13,14 +12,28 @@ import java.util.function.BooleanSupplier;
 public class ClickGuiScreen extends Screen {
 
     private static final String[] CATS = {"Движение", "Комбат", "Игрок", "Рендер", "Система"};
-    private static final int[] CAT_COLOR = {0x00e5ff, 0xff4d6d, 0xa3ff12, 0xffd60a, 0xff7ac8};
+    private static final int[] CAT_COLOR = {0xFF3B82F6, 0xFFEF4444, 0xFF10B981, 0xFFA855F7, 0xFFF59E0B};
 
-    private final KotlovanClient k = KotlovanMod.client();
-    private int panelX;
-    private int panelY;
+    private final KotlovanClient k = KotlovanMod.CLIENT;
+
+    private static final int COL_W = 136;
+    private static final int ROW_H = 15;
+    private static final int GAP = 6;
+    private static final int HEADER_H = 22;
+    private static final int BG_COLOR = 0xCC101014;
+    private static final int PANEL_COLOR = 0xDD1A1B22;
+    private static final int PANEL_OFF = 0xAA1A1B22;
+    private static final int PANEL_ON = 0xDD252732;
+    private static final int TEXT_ON = 0xFFFFFFFF;
+    private static final int TEXT_OFF = 0xFF8A8F9C;
+
+    private int panelX, panelY;
     private int selectedCat = 0;
-
     private List<Module> modules;
+    private TextFieldWidget searchField;
+    private String query = "";
+
+    // поля настроек (сохранены из старого меню)
     private TextFieldWidget nameField;
     private TextFieldWidget fieldRadius;
     private TextFieldWidget fieldSpeed;
@@ -35,10 +48,7 @@ public class ClickGuiScreen extends Screen {
         final BooleanSupplier isOn;
         final Runnable toggle;
         Module(String name, int cat, BooleanSupplier isOn, Runnable toggle) {
-            this.name = name;
-            this.cat = cat;
-            this.isOn = isOn;
-            this.toggle = toggle;
+            this.name = name; this.cat = cat; this.isOn = isOn; this.toggle = toggle;
         }
     }
 
@@ -86,193 +96,160 @@ public class ClickGuiScreen extends Screen {
     @Override
     protected void init() {
         buildModules();
-        panelX = 30;
-        panelY = 46;
-        nameField = null;
-        fieldRadius = null;
-        fieldSpeed = null;
-        fieldRange = null;
-        fieldTimer = null;
-        fieldVelocity = null;
-        addButtons();
-    }
+        panelX = 20;
+        panelY = 40;
+        nameField = null; fieldRadius = null; fieldSpeed = null;
+        fieldRange = null; fieldTimer = null; fieldVelocity = null;
 
-    private static final int ROW_W = 150;
-    private static final int ROW_H = 18;
+        int sx = panelX + CATS.length * (COL_W + GAP) + 16;
+        if (sx + 180 < this.width) {
+            addSettingsPanel(sx, panelY);
+        }
+        searchField = new TextFieldWidget(textRenderer, panelX, this.height - 26, 140, 16, new LiteralText("Поиск..."));
+        searchField.setMaxLength(32);
+        searchField.setChangedListener(s -> query = s.toLowerCase());
+        addChild(searchField);
+    }
 
     @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        this.renderBackground(matrices);
+        fill(matrices, 0, 0, this.width, this.height, BG_COLOR);
 
-        // Неоновый заголовок
-        neonFill(matrices, panelX - 4, panelY - 32, panelX + 470, panelY - 28, 0xff00e5ff, 0xff00e5ff);
+        int startX = panelX;
+        int startY = panelY;
 
-        this.textRenderer.drawWithShadow(matrices, "§l§bКотлован §7v2.0 §8— §7" + CATS[selectedCat],
-                panelX - 2, panelY - 24, 0xFFFFFF);
+        for (int c = 0; c < CATS.length; c++) {
+            int x = startX + c * (COL_W + GAP);
+            int y = startY;
 
-        // Подложка модулей
-        int count = 0;
-        for (Module m : modules) if (m.cat == selectedCat) count++;
-        int moduleH = count * (ROW_H + 2) + 2;
-        neonFill(matrices, panelX - 4, panelY + 22, panelX + ROW_W + 2, panelY + 26 + moduleH, 0xcc0a0d18, 0xcc07101e);
+            // заголовок
+            fill(matrices, x, y, x + COL_W, y + HEADER_H, PANEL_COLOR);
+            fill(matrices, x, y + HEADER_H - 2, x + COL_W, y + HEADER_H, CAT_COLOR[c]);
+            textRenderer.drawWithShadow(matrices, CATS[c], x + 8, y + 7, TEXT_ON);
+            y += HEADER_H + 2;
+
+            // модули
+            for (Module m : modules) {
+                if (m.cat != c) continue;
+                if (!query.isEmpty() && !m.name.toLowerCase().contains(query)) continue;
+                boolean on = m.isOn.getAsBoolean();
+                fill(matrices, x, y, x + COL_W, y + ROW_H, on ? PANEL_ON : PANEL_OFF);
+                if (on) fill(matrices, x, y, x + 3, y + ROW_H, CAT_COLOR[c]);
+                textRenderer.drawWithShadow(matrices, m.name, x + 8, y + 4, on ? TEXT_ON : TEXT_OFF);
+                y += ROW_H + 1;
+            }
+        }
+
+        // панель настроек
+        renderSettings(matrices);
 
         super.render(matrices, mouseX, mouseY, delta);
-
-        // Поля настроек с подписями
-        int sx = panelX + ROW_W + 26;
-        int ly = fieldsOffsetY;
-        TextFieldWidget[] fields = {nameField, fieldRadius, fieldSpeed, fieldRange, fieldTimer, fieldVelocity};
-        String[] labels = {"Имя (NameSpoof): пусто = выкл", "Радиус Nuker", "Speed x", "KA Дальность", "Timer x (1-10)", "Velocity (0-1)"};
-        for (int i = 0; i < fields.length; i++) {
-            TextFieldWidget f = fields[i];
-            if (f == null) continue;
-            neonFill(matrices, sx - 6, ly - 12, sx + 186, ly + 20, 0xcc0a0d18, 0xcc07101e);
-            this.textRenderer.drawWithShadow(matrices, "§7" + labels[i], sx, ly - 10, 0x88aabb);
-            f.render(matrices, mouseX, mouseY, delta);
-            ly += 42;
-        }
-    }
-
-    private void neonFill(MatrixStack m, int x1, int y1, int x2, int y2, int c1, int c2) {
-        net.minecraft.client.gui.DrawableHelper.fill(m, x1, y1, x2, y2, 0x33000000);
-        this.fillGradient(m, x1, y1, x2, y2, c1, c2);
-    }
-
-    private void addButtons() {
-        // Категории (верхняя неоновая лента)
-        int tx = panelX;
-        int maxW = 0;
-        for (String c : CATS) {
-            int w = textRenderer.getWidth(c) + 20;
-            if (w > maxW) maxW = w;
-        }
-        for (int c = 0; c < CATS.length; c++) {
-            final int cat = c;
-            boolean sel = selectedCat == c;
-            int col = CAT_COLOR[c];
-            String hex = String.format("#%06X", col);
-            this.addButton(new ButtonWidget(tx, panelY, maxW, 18,
-                    new LiteralText((sel ? "§l§b" : "§7") + "▌ " + CATS[c]),
-                    b -> { selectedCat = cat; this.rebuild(); }));
-            tx += maxW + 2;
-        }
-
-        // Модули категории — неоновые
-        int y = panelY + 25;
-        int count = 0;
-        for (Module m : modules) {
-            if (m.cat != selectedCat) continue;
-            count++;
-            boolean on = m.isOn.getAsBoolean();
-            String prefix = on ? "§a●" : "§8○";
-            this.addButton(new ButtonWidget(panelX, y, ROW_W, ROW_H,
-                    new LiteralText(prefix + " " + (on ? "§f" : "§7") + m.name),
-                    b -> { m.toggle.run(); this.rebuild(); }));
-            y += ROW_H + 2;
-        }
-
-        // Правая панель: настройки + кнопки
-        int sx = panelX + ROW_W + 26;
-        addSettingsPanel(sx, panelY);
+        if (searchField != null) searchField.render(matrices, mouseX, mouseY, delta);
     }
 
     private void addSettingsPanel(int sx, int sy) {
         int sw = 180;
+        int yy = sy + 4;
+        fieldsOffsetY = yy + 28;
 
-        this.addButton(new ButtonWidget(sx, sy, sw, 20,
-                new LiteralText("§c§l⚠ ТРЕВОГА ⚠"), b -> { k.panic(); this.rebuild(); }));
-
-        this.addButton(new ButtonWidget(sx, sy + 24, sw, 18,
-                new LiteralText("§a✓ Сохранить конфиг"), b -> { k.updateConfig(); KotlovanMod.chat("Конфиг сохранён!"); }));
-
-        int yy = sy + 54;
-        fieldsOffsetY = yy;
-
-        nameField = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("name"));
+        nameField = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         nameField.setMaxLength(16);
         nameField.setText(k.getName());
-        nameField.setChangedListener(s -> k.setName(s));
-        this.addChild(nameField);
-        yy += 42;
+        nameField.setChangedListener(k::setName);
+        addChild(nameField);
+        yy += 26;
 
-        fieldRadius = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("radius"));
+        fieldRadius = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         fieldRadius.setMaxLength(4);
         fieldRadius.setText(String.valueOf(k.getNukerRadius()));
-        fieldRadius.setChangedListener(s -> {
-            try { k.setNukerRadius(Integer.parseInt(s.trim())); } catch (Exception ignored) { }
-        });
-        this.addChild(fieldRadius);
-        yy += 42;
+        fieldRadius.setChangedListener(s -> { try { k.setNukerRadius(Integer.parseInt(s.trim())); } catch (Exception ignored) {} });
+        addChild(fieldRadius);
+        yy += 26;
 
-        fieldSpeed = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("speed"));
+        fieldSpeed = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         fieldSpeed.setMaxLength(6);
         fieldSpeed.setText(String.valueOf(k.getSpeedMul()));
-        fieldSpeed.setChangedListener(s -> {
-            try { k.setSpeedMul(Double.parseDouble(s.trim().replace(',', '.'))); } catch (Exception ignored) { }
-        });
-        this.addChild(fieldSpeed);
-        yy += 42;
+        fieldSpeed.setChangedListener(s -> { try { k.setSpeedMul(Double.parseDouble(s.trim())); } catch (Exception ignored) {} });
+        addChild(fieldSpeed);
+        yy += 26;
 
-        fieldRange = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("range"));
+        fieldRange = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         fieldRange.setMaxLength(6);
         fieldRange.setText(String.valueOf(k.getKillAuraRange()));
-        fieldRange.setChangedListener(s -> {
-            try { k.setKillAuraRange(Double.parseDouble(s.trim().replace(',', '.'))); } catch (Exception ignored) { }
-        });
-        this.addChild(fieldRange);
-        yy += 42;
+        fieldRange.setChangedListener(s -> { try { k.setKillAuraRange(Double.parseDouble(s.trim())); } catch (Exception ignored) {} });
+        addChild(fieldRange);
+        yy += 26;
 
-        fieldTimer = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("timer"));
+        fieldTimer = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         fieldTimer.setMaxLength(4);
         fieldTimer.setText(String.valueOf(k.getTimerMul()));
-        fieldTimer.setChangedListener(s -> {
-            try { k.setTimerMul(Integer.parseInt(s.trim())); } catch (Exception ignored) { }
-        });
-        this.addChild(fieldTimer);
-        yy += 42;
+        fieldTimer.setChangedListener(s -> { try { k.setTimerMul(Integer.parseInt(s.trim())); } catch (Exception ignored) {} });
+        addChild(fieldTimer);
+        yy += 26;
 
-        fieldVelocity = new TextFieldWidget(textRenderer, sx, yy, sw, 18, new LiteralText("velocity"));
+        fieldVelocity = new TextFieldWidget(textRenderer, sx, yy, sw, 16, new LiteralText(""));
         fieldVelocity.setMaxLength(4);
         fieldVelocity.setText(String.valueOf(k.getVelocityReduce()));
-        fieldVelocity.setChangedListener(s -> {
-            try { k.setVelocityReduce(Double.parseDouble(s.trim().replace(',', '.'))); } catch (Exception ignored) { }
-        });
-        this.addChild(fieldVelocity);
+        fieldVelocity.setChangedListener(s -> { try { k.setVelocityReduce(Double.parseDouble(s.trim())); } catch (Exception ignored) {} });
+        addChild(fieldVelocity);
     }
 
-    private void rebuild() {
-        this.init(this.client, this.width, this.height);
+    private void renderSettings(MatrixStack matrices) {
+        if (nameField == null) return;
+        int sx = nameField.x;
+        int sy = nameField.y - 4;
+        fill(matrices, sx - 6, sy - 4, sx + 186, sy + 160, PANEL_COLOR);
+        textRenderer.drawWithShadow(matrices, "Настройки", sx, sy + 2, TEXT_ON);
+        textRenderer.drawWithShadow(matrices, "Название", sx, nameField.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "Nuker radius", sx, fieldRadius.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "Speed mul", sx, fieldSpeed.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "KillAura range", sx, fieldRange.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "Timer mul", sx, fieldTimer.y - 8, TEXT_OFF);
+        textRenderer.drawWithShadow(matrices, "Velocity reduce", sx, fieldVelocity.y - 8, TEXT_OFF);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        TextFieldWidget[] fields = {nameField, fieldRadius, fieldSpeed, fieldRange, fieldTimer, fieldVelocity};
-        for (TextFieldWidget f : fields) {
-            if (f != null) f.mouseClicked(mouseX, mouseY, button);
+        if (button == 0) {
+            int startX = panelX;
+            int startY = panelY;
+            for (int c = 0; c < CATS.length; c++) {
+                int x = startX + c * (COL_W + GAP);
+                int y = startY + HEADER_H + 2;
+                for (Module m : modules) {
+                    if (m.cat != c) continue;
+                    if (!query.isEmpty() && !m.name.toLowerCase().contains(query)) continue;
+                    if (mouseX >= x && mouseX <= x + COL_W && mouseY >= y && mouseY <= y + ROW_H) {
+                        m.toggle.run();
+                        return true;
+                    }
+                    y += ROW_H + 1;
+                }
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        TextFieldWidget[] fields = {nameField, fieldRadius, fieldSpeed, fieldRange, fieldTimer, fieldVelocity};
-        for (TextFieldWidget f : fields) {
-            if (f != null && f.isFocused()) return f.keyPressed(keyCode, scanCode, modifiers);
+        if (searchField != null && searchField.isFocused()) {
+            return searchField.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == 256) { // Esc
+            this.client.openScreen(null);
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
     public boolean charTyped(char chr, int keyCode) {
-        TextFieldWidget[] fields = {nameField, fieldRadius, fieldSpeed, fieldRange, fieldTimer, fieldVelocity};
-        for (TextFieldWidget f : fields) {
-            if (f != null && f.isFocused()) return f.charTyped(chr, keyCode);
+        if (searchField != null && searchField.isFocused()) {
+            return searchField.charTyped(chr, keyCode);
         }
         return super.charTyped(chr, keyCode);
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-}
+    public boolean isPauseScreen() { return false; }
+} 
