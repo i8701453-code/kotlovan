@@ -14,7 +14,7 @@ public class ClickGuiScreen extends Screen {
     private static final String[] CATS = {"Движение", "Комбат", "Игрок", "Рендер", "Система"};
     private static final int[] CAT_COLOR = {0xFF3B82F6, 0xFFEF4444, 0xFF10B981, 0xFFA855F7, 0xFFF59E0B};
 
-    private final KotlovanClient k = KotlovanMod.CLIENT;
+    private final KotlovanClient k = KotlovanMod.CLIENT()
 
     private static final int COL_W = 136;
     private static final int ROW_H = 15;
