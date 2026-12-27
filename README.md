@@ -42,7 +42,7 @@ gradle build --no-daemon
 CI на GitHub собирает jar на каждый push.
 
 ## Установка
-
+test
 1. Установи Fabric Loader для 1.16.5 и Fabric API `0.42.0+1.16`.
 2. Положи `kotlovan-2.1.0.jar` в папку `mods/`.
 3. Запусти игру.
